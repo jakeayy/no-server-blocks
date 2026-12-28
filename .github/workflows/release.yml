@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/main/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle.properties'
+      - 'gradle/wrapper/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # gradle.properties holds major.minor; the patch number counts up from the last tag.
+      - name: Pick the version
+        run: |
+          series=$(sed -n 's/^version=//p' gradle.properties)
+          last=$(git tag --list "v$series.*" --sort=-v:refname | head -n 1)
+          patch=$([ -n "$last" ] && echo $(( ${last##*.} + 1 )) || echo 0)
+          echo "VERSION=$series.$patch" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: ./gradlew shadowJar -Pversion="$VERSION"
+
+      - name: Publish the release
+        run: |
+          gh release create "v$VERSION" "build/libs/no-server-blocks-$VERSION.jar" \
+            --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes

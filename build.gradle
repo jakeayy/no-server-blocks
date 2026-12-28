@@ -1,0 +1,86 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+group = 'io.github.jakeayy'
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository {
+            maven {
+                url = 'https://libraries.minecraft.net'
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeGroup 'com.mojang' }
+    }
+}
+
+// The library releases that contain the blocklist, from Minecraft 1.7.2 onwards.
+def blocklistLibraries = [
+    'com.mojang:netty:1.8.8',
+    'com.mojang:patchy:1.3.9',
+    'com.mojang:patchy:2.1.6',
+    'com.mojang:patchy:2.2.10',
+]
+
+configurations {
+    minecraftLibraries
+}
+
+dependencies {
+    implementation 'org.ow2.asm:asm:9.11.1'
+
+    minecraftLibraries blocklistLibraries.collect { dependencies.create(it) { transitive = false } }
+
+    testImplementation platform('org.junit:junit-bom:5.14.5')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly 'com.google.guava:guava:21.0'
+    testRuntimeOnly 'commons-io:commons-io:2.5'
+    testRuntimeOnly 'com.mojang:blocklist:1.0.10'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 8
+    options.compilerArgs << '-Xlint:all,-options'
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.named('shadowJar') {
+    archiveClassifier = ''
+    // Fabric and Forge put their own ASM on the classpath the agent is added to.
+    relocate 'org.objectweb.asm', 'io.github.jakeayy.noserverblocks.asm'
+    exclude 'module-info.class', 'META-INF/versions/**', 'META-INF/maven/**'
+    from('LICENSE') { into 'META-INF' }
+    manifest {
+        attributes 'Premain-Class': 'io.github.jakeayy.noserverblocks.Agent',
+                'Implementation-Version': project.version
+    }
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+
+    def agentJar = tasks.named('shadowJar').flatMap { it.archiveFile }
+    def libraries = configurations.minecraftLibraries
+    // Pass -PprobeJava=/path/to/java to test the agent on another Java version.
+    def probeJava = providers.gradleProperty('probeJava')
+        .orElse(javaLauncher.map { it.executablePath.asFile.path })
+    inputs.files(agentJar, libraries)
+    inputs.property('probeJava', probeJava)
+    doFirst {
+        systemProperty 'agentJar', agentJar.get().asFile.path
+        systemProperty 'minecraftLibraries', libraries.asPath
+        systemProperty 'probeJava', probeJava.get()
+    }
+}

@@ -1,0 +1,47 @@
+name: Bug report
+description: The agent does not load, crashes or does not unblock servers
+labels: [bug]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent version
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: input
+    id: minecraft
+    attributes:
+      label: Minecraft version
+      placeholder: 1.21.11
+    validations:
+      required: true
+  - type: dropdown
+    id: loader
+    attributes:
+      label: Mod loader
+      options: [No mod loader, Fabric, Quilt, Forge, NeoForge, Other]
+    validations:
+      required: true
+  - type: input
+    id: launcher
+    attributes:
+      label: Launcher and operating system
+      placeholder: Prism Launcher 12.0.0, Windows 11
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: Include what you expected to happen.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Game log
+      description: Remove your access token and username first.
+      render: text
+    validations:
+      required: true

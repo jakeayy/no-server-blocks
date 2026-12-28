@@ -1,0 +1,33 @@
+name: Build
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Minecraft runs on 8, 17, 21 or 25 depending on the version. The last one listed runs Gradle.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            17
+            25
+            21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build and test
+        run: |
+          ./gradlew build
+          for java in "$JAVA_HOME_8_X64" "$JAVA_HOME_17_X64" "$JAVA_HOME_25_X64"; do
+            ./gradlew test -PprobeJava="$java/bin/java"
+          done
