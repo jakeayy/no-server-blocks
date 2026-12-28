@@ -1,3 +1,5 @@
+![no-server-blocks](docs/images/banner.png)
+
 # no-server-blocks
 
 Java agent that turns off Mojang's server blocklist in the Minecraft client. It works on every release from 1.7.2 to 26.4.1, with or without a mod loader.
@@ -73,4 +75,6 @@ The `.jar` is written to `build/libs`. The tests run the agent against each vers
 
 ## License
 
-[MIT](LICENSE). The agent does not contain any Minecraft code. It is not affiliated with or endorsed by Mojang or Microsoft.
+[MIT](LICENSE).
+
+This agent does not contain any Minecraft code and does not infringe any copyright. It is not subject to the Minecraft End User License Agreement (EULA). It is not affiliated with or endorsed by Mojang or Microsoft.
