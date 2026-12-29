@@ -34,7 +34,7 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'com.google.guava:guava:21.0'
-    testRuntimeOnly 'commons-io:commons-io:2.5'
+    testRuntimeOnly 'commons-io:commons-io:2.22.0'
     testRuntimeOnly 'com.mojang:blocklist:1.0.10'
 }
 
